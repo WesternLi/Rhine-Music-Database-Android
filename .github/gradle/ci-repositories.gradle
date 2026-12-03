@@ -1,16 +1,32 @@
-// CI 专用 Gradle init 脚本（由 .github/workflows/flutter.yaml 拷进 ~/.gradle/init.d/）。
+// CI 专用 Gradle init 脚本（由 .github/workflows/flutter.yaml 与 android-signed.yml
+// 拷进 ~/.gradle/init.d/）。
 //
 // 背景：Flutter 的 includeBuild(`${FLUTTER_ROOT}/packages/flutter_tools/gradle`)
 // 自身的 settings.gradle.kts 没有声明 pluginManagement 仓库，buildscript classpath
-// 只会查 gradlePluginPortal。Gradle 9.3.1 的 Kotlin DSL 需要 Kotlin 2.2.21，
-// 该版本只在 Maven Central 有，plugin portal 没有代理，于是干净环境解析失败。
+// 只会走 gradlePluginPortal。Gradle 9.3.1 的 Kotlin DSL 需要 Kotlin 2.2.21，
+// 该版本只有 Maven Central 有，plugin portal 没有代理，于是干净环境解析失败。
 //
-// 这里给所有 settings / project（包括 included build 和 buildscript classpath）
-// 补齐官方仓库；项目自己的 settings/build.gradle 仍然可以声明更靠前的镜像。
+// 这里给所有 settings / project（包括 included build 的 buildscript classpath）
+// 补齐仓库；项目自己的 settings/build.gradle 仍然可以声明更靠前的镜像。
+//
+// 顺序与 android/settings.gradle.kts 保持一致：阿里云镜像优先、官方源兜底。
+// 2026-12-03 的 CI 构建出现过 gradlePluginPortal 对 kotlin-dsl 插件标记
+// （org.gradle.kotlin.kotlin-dsl:6.4.2）瞬时解析失败，assembleRelease 在
+// flutter_tools/gradle/build.gradle.kts 第 7 行挂掉（flutter/flutter #168473
+// 同类故障）。镜像与官方互为备份后，任一源瞬时 404/5xx 都不再致命：
+// 镜像缺包时 Gradle 会继续按顺序尝试后面的官方源，反之亦然。
+def mirrors = [
+    'https://maven.aliyun.com/repository/google',
+    'https://maven.aliyun.com/repository/public',
+    'https://maven.aliyun.com/repository/gradle-plugin',
+]
 
 def addRepositories = { repositoryHandler ->
-    repositoryHandler.mavenCentral()
+    mirrors.each { mirror ->
+        repositoryHandler.maven { repository -> repository.setUrl(mirror) }
+    }
     repositoryHandler.google()
+    repositoryHandler.mavenCentral()
     repositoryHandler.gradlePluginPortal()
 }
 

@@ -171,6 +171,19 @@ jobs:
           cp .github/gradle/ci-repositories.gradle \
              "$HOME/.gradle/init.d/rhine-repositories.gradle"
 
+      - name: Restore Gradle dependency cache
+        # ~/.gradle 依赖缓存（AGP/Kotlin/kotlin-dsl 插件标记等）跨 run 复用：
+        # 温跑不再从公网现拉插件标记，绕开仓库瞬时故障（flutter_tools/gradle 的
+        # kotlin-dsl 解析失败的常见诱因，见 ci-repositories.gradle 头注释）。
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/**/*.gradle.kts', '.github/gradle/ci-repositories.gradle', 'pubspec.lock') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
       - name: Build Android APK (shared with local)
         shell: bash
         env:
