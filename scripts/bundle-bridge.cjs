@@ -9,7 +9,10 @@ const source = path.resolve(process.argv[2] || 'output/resources/MusicBridge');
 const output = path.resolve(process.argv[3] || 'output/bridge-build');
 const bridgeOutput = path.join(output, 'MusicBridge');
 const iosRuntime = process.env.RHINE_IOS_BUILD === '1';
-const desktopFurigana = !iosRuntime && ['darwin', 'win32'].includes(process.platform);
+const androidRuntime = process.env.RHINE_ANDROID_BUILD === '1';
+const mobileRuntime = iosRuntime || androidRuntime;
+const webApisFile = androidRuntime ? 'android-web-apis.cjs' : 'ios-web-apis.cjs';
+const desktopFurigana = !mobileRuntime && ['darwin', 'win32'].includes(process.platform);
 
 /** 校验 esbuild 没有留下无法打包的动态 require，避免发布后才暴露缺模块。 */
 function failOnDynamicRequires(result) {
@@ -63,11 +66,14 @@ async function main() {
         bundle: true,
         platform: 'node',
         format: 'cjs',
-        target: iosRuntime ? 'node18' : 'node22',
+        target: mobileRuntime ? 'node18' : 'node22',
         define: { 'process.env.RHINE_DESKTOP_FURIGANA': desktopFurigana ? '"1"' : '"0"' },
         logLevel: 'warning',
         logOverride: { 'require-resolve-not-external': 'silent' },
-        plugins: [...(iosRuntime ? [require('./mobile-bridge-plugin.cjs')('ios-web-apis.cjs')] : [])],
+        // 压缩 Android APK 内的 worker，沿用空白和语法压缩选项。
+        minifyWhitespace: androidRuntime,
+        minifySyntax: androidRuntime,
+        plugins: [...(mobileRuntime ? [require('./mobile-bridge-plugin.cjs')(webApisFile, '')] : [])],
     });
     failOnDynamicRequires(result);
     await esbuild.build({
@@ -76,8 +82,8 @@ async function main() {
         bundle: true,
         platform: 'node',
         format: 'cjs',
-        target: iosRuntime ? 'node18' : 'node22',
-        plugins: iosRuntime ? [require('./mobile-bridge-plugin.cjs')('ios-web-apis.cjs')] : [],
+        target: mobileRuntime ? 'node18' : 'node22',
+        plugins: mobileRuntime ? [require('./mobile-bridge-plugin.cjs')(webApisFile)] : [],
     });
     const size = fs.statSync(path.join(bridgeOutput, 'worker.cjs')).size;
     console.log(`Bridge bundle: ${(size / 1024 / 1024).toFixed(2)} MB`);

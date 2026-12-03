@@ -8,6 +8,7 @@
 #if RHINE_SENTRY
 #include "SentryTelemetry.h"
 #endif
+#include "render/AndroidRenderPolicy.h"
 #include "render/RenderModePolicy.h"
 #include "fg/FgCapability.h"
 #include "fg/FgConfig.h"
@@ -151,13 +152,14 @@ QString aaMode(const SettingsContext &context) {
 }
 
 int renderPercent(const SettingsContext &context) {
+    const auto fallback = RhineRender::androidDefaultRenderScale();
     const auto environment = qgetenv("RHINE_RENDER_SCALE");
     const auto raw = environment.isEmpty()
                          ? (context.host ? context.host->preference("render-scale") : QString())
                          : QString::fromUtf8(environment);
     bool valid = false;
     const int value = raw.toInt(&valid);
-    return RhineRender::normalizedRenderPercent(valid ? value : 0, 100);
+    return RhineRender::normalizedRenderPercent(valid ? value : 0, fallback);
 }
 
 int supersample(const SettingsContext &context) {
@@ -861,7 +863,8 @@ const QVector<SettingDescriptor> &descriptors() {
              .order = 130,
              .titleEn = "RENDER SCALE",
              .titleZh = "渲染分辨率",
-             .defaultValue = "100",
+             // 与 applyRenderScaleSetting() 共用同一个默认值：Android 90%，其它平台 100%。
+             .defaultValue = QString::number(RhineRender::androidDefaultRenderScale()),
              .steps = {50, 60, 75, 90, 100, 125, 150, 200},
              .label = renderScaleLabel});
         add({.id = "aa-mode",
@@ -1067,7 +1070,8 @@ QString normalize(const SettingDescriptor &descriptor, const SettingsContext &co
         bool ok = false;
         auto value = raw.toInt(&ok);
         if (descriptor.id == "render-scale") {
-            return QString::number(RhineRender::normalizedRenderPercent(ok ? value : 0, 100));
+            return QString::number(RhineRender::normalizedRenderPercent(
+                ok ? value : 0, RhineRender::androidDefaultRenderScale()));
         }
         if (!ok) {
             value = fallback.toInt(&ok);

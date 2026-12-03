@@ -221,7 +221,13 @@ void NativeScene::update(double time, std::optional<Cinema> cinema) {
     }
     m_shoulder.damp(previewRow, m_reduced ? 35 : 5, seconds);
     m_laneFocus.damp(previewLane, m_reduced ? 35 : 4, seconds);
-    if (!m_holding && !m_momentum) {
+#ifdef Q_OS_ANDROID
+    // 列表正在推窗口时不做重定心：内嵌场景的位置由 Flutter 提供。
+    const bool externalWindow = m_embeddedMode && m_clock <= m_externalUntil;
+#else
+    constexpr bool externalWindow = false;
+#endif
+    if (!m_holding && !m_momentum && !externalWindow) {
         const double targetX = chosen.x + (previewLane - selectedLane) * 5.2;
         const double overviewShiftZ = archive ? -ArchiveOverviewRailShiftZ * m_archiveOverview : 0.;
         const double targetZ =

@@ -28,6 +28,8 @@ QString clientVersion() {
 QString platform() {
 #if defined(Q_OS_IOS)
     return QStringLiteral("ios");
+#elif defined(Q_OS_ANDROID)
+    return QStringLiteral("android");
 #elif defined(Q_OS_MACOS)
     return QStringLiteral("macos");
 #elif defined(Q_OS_WIN)
