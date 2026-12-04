@@ -297,8 +297,11 @@ jobs:
 
           # 配置了期望指纹时核对证书：防止签名材料配错、被非发布密钥误签。
           if [[ -n "$EXPECTED_CERT_SHA256" ]]; then
+            # apksigner 输出格式随 build-tools 版本变化（旧版 "Signer #1 …"、
+            # 新版 "V2 Signer: …"），按行尾的「certificate SHA-256 digest: <hex>」
+            # 宽松匹配；注意别和 "public key SHA-256 digest" 混淆。
             actual="$("$apksigner" verify --print-certs "$apk" \
-              | sed -n 's/^Signer #1 certificate SHA-256 digest: \([0-9a-fA-F]*\)$/\1/p' | head -n1)"
+              | sed -n 's/.*certificate SHA-256 digest: \([0-9a-fA-F]*\)$/\1/p' | head -n1)"
             [[ -n "$actual" ]] || { echo "读不到签名证书 SHA-256 摘要"; exit 1; }
             expected="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr '[:upper:]' '[:lower:]' | tr -d ' :')"
             actual="$(printf '%s' "$actual" | tr '[:upper:]' '[:lower:]')"
