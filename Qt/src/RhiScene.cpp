@@ -126,7 +126,7 @@ static constexpr int COVER_LATENCY_SAMPLES = 8;
 static bool isCoverMesh(int mesh) {
 #if defined(Q_OS_ANDROID)
     // 内嵌场景逐格绘制封面贴面，独立 Qt 场景只在唱片盘面采样封面。
-    return mesh == -2 || mesh == -8;
+    return mesh == -2 || mesh == EmbeddedCellPlateMesh;
 #else
     return mesh == -2;
 #endif
@@ -3201,7 +3201,7 @@ class Renderer {
                         if (firstDiscKey == QLatin1String("-")) {
                             firstDiscKey = drawKey.isEmpty() ? QStringLiteral("<empty>") : drawKey.left(10);
                         }
-                    } else if (mesh == -8) {
+                    } else if (mesh == EmbeddedCellPlateMesh) {
                         ++cellPlates;
                         if (covers.contains(d["musicKey"].toString())) {
                             ++cellReal;
@@ -3259,7 +3259,7 @@ class Renderer {
             } else if (mesh == -5) {
                 vertices = caseDecoration;
 #if defined(Q_OS_ANDROID)
-            } else if (mesh == -8) {
+            } else if (mesh == EmbeddedCellPlateMesh) {
                 // 可见格封面贴面：6 个顶点的单位矩形，UV 由顶点铺满整张封面。
                 vertices = frontArtPlane;
 #endif
@@ -3314,7 +3314,8 @@ class Renderer {
             } else if (mesh == -7) {
                 label = letteringTextureSpine;
             } else if (mesh == ArchiveSpineMesh) {
-                label = archiveSpineAtlas;
+                // 图集未就绪时保持白色占位：绝不把 nullptr 交给 SRB（QRhi 解引用即崩）。
+                label = archiveSpineAtlas ? archiveSpineAtlas : white;
             } else if (mesh == ArchiveHudMesh) {
                 label = archiveHudAtlas;
             } else if (mesh == ArchiveIndexMesh) {

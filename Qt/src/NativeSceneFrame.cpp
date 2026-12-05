@@ -107,7 +107,7 @@ int NativeScene::appendEmbeddedCellDraws(QSet<int> &retained, QJsonArray &draws,
         QByteArray themeBytes;
         themeBytes.append(reinterpret_cast<const char *>(&cellTheme), sizeof(cellTheme));
         // 封面板：正面方形画心（1:1，不被拉扁），落在档案纸之前（z=0.25）。
-        auto plate = QJsonObject{{"mesh", -8},
+        auto plate = QJsonObject{{"mesh", EmbeddedCellPlateMesh},
                                  {"asset", "cassette"},
                                  {"label", false},
                                  {"name", "Embedded_Cell_Print"},

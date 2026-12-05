@@ -21,6 +21,11 @@ inline constexpr int ArchiveHudDrawId = 203;
 inline constexpr int ArchiveHudMesh = -9;
 inline constexpr int ArchiveIndexDrawId = 204;
 inline constexpr int ArchiveIndexMesh = -10;
+// Android 内嵌场景逐格封面贴面的网格 id。**不能复用桌面常量**：曾与
+// ArchiveSpineMesh 同为 -8，纹理分发把贴面当成唱片脊、绑定从未创建的
+// archiveSpineAtlas（nullptr），SRB 拿到空纹理后 QRhi 解引用空指针，
+// 渲染线程 SIGSEGV（播放即闪退的那个崩溃）。
+inline constexpr int EmbeddedCellPlateMesh = -11;
 
 /**
  * 被聚焦的主体：详情页与查看封面页只有焦点唱片用玻璃壳与主光。
